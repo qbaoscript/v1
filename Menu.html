@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Gaming Thunder Menu</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@600&display=swap');
+  body{
+    margin:0;height:100vh;display:flex;align-items:center;justify-content:center;
+    background:#050510;overflow:hidden;font-family:'Orbitron',sans-serif;
+  }
+
+  canvas#lightning{position:fixed;inset:0;z-index:0;pointer-events:none;}
+
+  .menu{
+    position:relative;z-index:1;
+    width:420px;padding:40px;border-radius:20px;text-align:center;
+    background:rgba(10,10,20,0.25);
+    border:4px solid transparent;background-clip:padding-box;
+  }
+  .menu::before{
+    content:"";position:absolute;inset:-4px;border-radius:24px;
+    padding:4px;background:linear-gradient(270deg,
+      red,orange,yellow,lime,cyan,blue,violet,red);
+    background-size:400% 400%;
+    -webkit-mask:linear-gradient(#fff 0 0) content-box,linear-gradient(#fff 0 0);
+    -webkit-mask-composite:xor;mask-composite:exclude;
+    animation:borderflow 8s linear infinite;
+    z-index:-1;
+  }
+  @keyframes borderflow{
+    0%{background-position:0% 50%}
+    50%{background-position:100% 50%}
+    100%{background-position:0% 50%}
+  }
+
+  .menu h1{
+    font-size:32px;margin-bottom:30px;text-transform:uppercase;
+    animation:rainbow 3s linear infinite,glow 1.5s ease-in-out infinite alternate;
+  }
+  @keyframes rainbow{
+    0%{color:red}14%{color:orange}28%{color:yellow}42%{color:lime}
+    57%{color:cyan}71%{color:blue}85%{color:violet}100%{color:red}
+  }
+  @keyframes glow{
+    from{text-shadow:0 0 5px #fff,0 0 10px #fff,0 0 20px #0ff;}
+    to{text-shadow:0 0 10px #fff,0 0 20px #ff0,0 0 40px #f0f;}
+  }
+
+  .btn{
+    display:block;width:100%;margin:18px 0;padding:18px 0;
+    border:none;border-radius:14px;cursor:pointer;
+    font-size:20px;font-weight:bold;letter-spacing:1px;
+    color:#fff;text-transform:uppercase;
+    background:linear-gradient(145deg,#0a0a20,#1a1a3d);
+    box-shadow:5px 5px 15px rgba(0,0,0,0.7),
+               -5px -5px 15px rgba(255,255,255,0.05),
+               0 0 20px rgba(0,255,255,0.6),
+               0 0 40px rgba(0,255,255,0.3);
+    transition:all .2s ease;
+  }
+  .btn:hover{
+    transform:translateY(-4px) scale(1.05);
+    box-shadow:0 0 20px rgba(255,0,255,0.8),0 0 40px rgba(0,255,255,0.8);
+  }
+  .btn:active{
+    transform:translateY(2px) scale(0.97);
+    box-shadow:inset 0 0 20px rgba(0,255,255,0.7);
+  }
+
+  /* Toast thông báo */
+  .toast{
+    position:fixed;top:20px;left:50%;transform:translateX(-50%);
+    padding:15px 30px;border-radius:10px;font-size:18px;
+    background:rgba(255,0,0,0.85);color:#fff;font-weight:bold;
+    text-transform:uppercase;letter-spacing:1px;
+    box-shadow:0 0 20px #f00,0 0 40px #f0f;
+    opacity:0;pointer-events:none;
+    animation:toastIn .3s forwards, toastOut .3s forwards 2.5s;
+    z-index:99;
+  }
+  @keyframes toastIn{from{opacity:0;transform:translate(-50%,-20px);}
+                     to{opacity:1;transform:translate(-50%,0);}}
+  @keyframes toastOut{to{opacity:0;transform:translate(-50%,-20px);}}
+</style>
+</head>
+<body>
+<canvas id="lightning"></canvas>
+
+<div class="menu">
+  <h1>Regedit Menu</h1>
+  <button class="btn" data-func="AimLock">AimLock</button>
+  <button class="btn" data-func="AimBot">AimBot</button>
+  <button class="btn" data-func="AimHead">AimHead</button>
+</div>
+
+<audio id="zapSound" src="https://assets.mixkit.co/sfx/preview/mixkit-electric-zap-852.mp3"></audio>
+
+<script>
+// Lightning đỏ ngoài menu
+const canvas=document.getElementById("lightning"),ctx=canvas.getContext("2d");
+function resize(){canvas.width=innerWidth;canvas.height=innerHeight}
+resize();window.addEventListener("resize",resize);
+function rand(a,b){return Math.random()*(b-a)+a}
+let bolts=[];
+function createBolt(){
+  const x1=rand(0,canvas.width),y1=0,x2=rand(0,canvas.width),y2=canvas.height;
+  bolts.push({x1,y1,x2,y2,life:rand(15,35)});
+}
+function draw(){
+  ctx.clearRect(0,0,canvas.width,canvas.height);
+  bolts.forEach((b,i)=>{
+    ctx.strokeStyle=`rgba(255,0,0,${b.life/35})`;
+    ctx.lineWidth=2;
+    ctx.beginPath();
+    ctx.moveTo(b.x1,b.y1);
+    for(let j=0;j<10;j++){
+      const nx=b.x1+(b.x2-b.x1)/10*j+rand(-25,25);
+      const ny=b.y1+(b.y2-b.y1)/10*j+rand(-25,25);
+      ctx.lineTo(nx,ny);
+    }
+    ctx.lineTo(b.x2,b.y2);ctx.stroke();b.life--;
+    if(b.life<=0) bolts.splice(i,1);
+  });
+  if(Math.random()<0.12) createBolt();
+  requestAnimationFrame(draw);
+}
+draw();
+
+// Âm thanh + Thông báo
+const zap=document.getElementById("zapSound");
+function showToast(msg){
+  const toast=document.createElement("div");
+  toast.className="toast";toast.textContent=msg;
+  document.body.appendChild(toast);
+  setTimeout(()=>toast.remove(),3000);
+}
+document.querySelectorAll(".btn").forEach(btn=>{
+  btn.onclick=()=>{
+    zap.currentTime=0;zap.play();
+    showToast("Đã kích hoạt "+btn.dataset.func);
+  };
+});
+</script>
+</body>
+</html>
